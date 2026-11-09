@@ -21,7 +21,7 @@ see its `LINGMO.md`); this repository is the Lingmo side.
    |---|---|---|
    | **Shift** | Converter | JPG, PNG, WebP, AVIF, PDF, MP3, MP4, GIF, DOCX, XLSX… depending on the file |
    | **Ctrl** | Ferramentas | compress, shrink, rotate, mirror, crop, trim, merge, split, OCR, archive… |
-   | **Alt** | Ações | copy to…, move to…, copy path, terminal here, share |
+   | **Alt** | Ações | copy to…, move to…, copy path, terminal here, share, Library (adds books and documents to lingmo-library) |
 
 3. Drop the file on a slice. The result is saved **next to the original with a new name**
    (`photo.webp`, `photo (2).webp`…); the original is never changed or overwritten. Drop in the middle to cancel.

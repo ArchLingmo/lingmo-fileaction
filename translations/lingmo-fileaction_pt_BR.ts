@@ -967,6 +967,14 @@
         <translation>Compartilhar</translation>
     </message>
     <message>
+        <source>Library</source>
+        <translation>Biblioteca</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Adicionar</translation>
+    </message>
+    <message>
         <source>needs %1</source>
         <translation>precisa de %1</translation>
     </message>
@@ -1001,6 +1009,10 @@
     <message>
         <source>No terminal app was found.</source>
         <translation>Nenhum app de terminal foi encontrado.</translation>
+    </message>
+    <message>
+        <source>The Library app is not installed.</source>
+        <translation>O app Biblioteca não está instalado.</translation>
     </message>
     <message>
         <source>Could not create %1</source>

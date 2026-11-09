@@ -15,7 +15,7 @@ class DragGesture;
 // What the wheel (qml/Wheel.qml) shows and does. Three wheels:
 //   convert (Shift)  formats for these files, from lingmo-fileaction-engine list --json
 //   tools   (Ctrl)   compress, shrink, rotate, trim, merge... (also from the engine)
-//   actions (Alt)    copy to, move to, copy path, open terminal here, share
+//   actions (Alt)    copy to, move to, copy path, open terminal here, share, add to the Library
 // plus "repeat": one slice that does the last action again with the same settings.
 class WheelController : public QObject
 {

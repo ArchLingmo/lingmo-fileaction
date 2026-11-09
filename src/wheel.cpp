@@ -272,6 +272,17 @@ QVariantList WheelController::baseActionSlices(const QString &mime, int openWith
     };
     if (!QStandardPaths::findExecutable(QStringLiteral("lingmo-share")).isEmpty())
         list << action(QStringLiteral("share"), tr("Share"), QStringLiteral("document-send"));
+    // Biblioteca: books and documents join the Library (lingmo-library --add); the files stay where they are
+    static const QStringList libraryTypes{
+        QStringLiteral("application/epub+zip"), QStringLiteral("application/pdf"),
+        QStringLiteral("application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
+        QStringLiteral("application/msword"), QStringLiteral("application/vnd.oasis.opendocument.text"),
+        QStringLiteral("text/plain"), QStringLiteral("text/markdown"), QStringLiteral("text/x-markdown")};
+    if ((mime.isEmpty() || libraryTypes.contains(mime)) && !QStandardPaths::findExecutable(QStringLiteral("lingmo-library")).isEmpty()) {
+        QVariantMap library = action(QStringLiteral("library"), tr("Library"), QStringLiteral("lingmo-library"));
+        library.insert(QStringLiteral("subtitle"), tr("Add"));
+        list << library;
+    }
     return list;
 }
 
@@ -480,6 +491,10 @@ void WheelController::runAction(const QString &id, const QStringList &files, con
             m_jobs->addFinished(tr("Terminal here"), files, {}, tr("No terminal app was found."));
     } else if (id == QLatin1String("share")) {
         QProcess::startDetached(QStringLiteral("lingmo-share"), QStringList{QStringLiteral("send"), QStringLiteral("--pick")} + files);
+    } else if (id == QLatin1String("library")) {
+        // the Library says "Added to Library" (with Open) in the Island itself
+        if (!QProcess::startDetached(QStringLiteral("lingmo-library"), QStringList{QStringLiteral("--add")} + files))
+            m_jobs->addFinished(tr("Library"), files, {}, tr("The Library app is not installed."));
     } else if (id == QLatin1String("copy.to") || id == QLatin1String("move.to")) {
         const QString folder = params.value(QStringLiteral("folder")).toString();
         if (!folder.isEmpty())
