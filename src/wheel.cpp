@@ -25,6 +25,7 @@
 #include <QJsonArray>
 #include <QMimeData>
 #include <QProcess>
+#include <QScreen>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QThread>
@@ -79,7 +80,12 @@ void WheelController::open(const QStringList &files, const QString &wheel, bool 
     m_wheel = wheelOrder.contains(wheel) ? wheel : QStringLiteral("convert");
     m_repeat = false;
     m_dragMode = dragMode;
-    m_anchor = QCursor::pos();
+    if (m_gesture)
+        m_anchor = m_gesture->pointerPosition();
+    else if (QGuiApplication::platformName().startsWith(QLatin1String("wayland")) && QGuiApplication::primaryScreen())
+        m_anchor = QGuiApplication::primaryScreen()->geometry().center(); // Qt doesn't know the pointer there
+    else
+        m_anchor = QCursor::pos();
     m_visible = true;
     m_error.clear();
     Q_EMIT filesChanged();

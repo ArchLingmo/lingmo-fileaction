@@ -39,6 +39,9 @@ Item {
     readonly property real cy: margin + outerRadius
     readonly property real step: count > 0 ? 360 / count : 360
 
+    // the blur behind follows the surface, not a scale on a parent: call it when that ends
+    function updateBlur() { glass.updateBlurRect() }
+
     implicitWidth: ringSize + margin * 2
     implicitHeight: ringSize + margin * 2
 

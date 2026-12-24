@@ -2,8 +2,9 @@
  * SPDX-FileCopyrightText: 2026 LingmoOS Team
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-#include "gesture.h"
+#include "x11gesture.h"
 
+#include <QCursor>
 #include <QDebug>
 #include <QLoggingCategory>
 #include <QSocketNotifier>
@@ -21,8 +22,8 @@
 
 Q_LOGGING_CATEGORY(lcGesture, "lingmo.fileaction.gesture", QtInfoMsg)
 
-DragGesture::DragGesture(QObject *parent)
-    : QObject(parent)
+X11DragGesture::X11DragGesture(QObject *parent)
+    : DragGesture(parent)
 {
     // A connection of our own: Qt's is busy being a GUI, and this one only listens
     m_dpy = XOpenDisplay(nullptr);
@@ -67,10 +68,10 @@ DragGesture::DragGesture(QObject *parent)
     XFlush(m_dpy);
 
     m_notifier = new QSocketNotifier(ConnectionNumber(m_dpy), QSocketNotifier::Read, this);
-    connect(m_notifier, &QSocketNotifier::activated, this, &DragGesture::processEvents);
+    connect(m_notifier, &QSocketNotifier::activated, this, &X11DragGesture::processEvents);
 }
 
-DragGesture::~DragGesture()
+X11DragGesture::~X11DragGesture()
 {
     if (m_dpy) {
         XDestroyWindow(m_dpy, m_window);
@@ -117,7 +118,7 @@ static QString keyName(KeySym sym)
     }
 }
 
-void DragGesture::updateDrag()
+void X11DragGesture::updateDrag()
 {
     // Times are server milliseconds; a new owner after the button went down is a drag
     const bool active = m_button && m_owner && m_ownerTime >= m_buttonTime && m_ownerTime != 0;
@@ -131,7 +132,7 @@ void DragGesture::updateDrag()
         Q_EMIT dragEnded();
 }
 
-void DragGesture::processEvents()
+void X11DragGesture::processEvents()
 {
     while (XPending(m_dpy)) {
         XEvent ev;
@@ -241,7 +242,7 @@ void DragGesture::processEvents()
     }
 }
 
-void DragGesture::requestDragFiles()
+void X11DragGesture::requestDragFiles()
 {
     if (!m_dpy)
         return;
@@ -250,10 +251,10 @@ void DragGesture::requestDragFiles()
                       m_selectionTime ? m_selectionTime : CurrentTime);
     XFlush(m_dpy);
     // never re-entered from a signal emitted inside processEvents()
-    QMetaObject::invokeMethod(this, &DragGesture::processEvents, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(this, &X11DragGesture::processEvents, Qt::QueuedConnection);
 }
 
-void DragGesture::nudgePointer()
+void X11DragGesture::nudgePointer()
 {
     if (!m_dpy || !m_dragActive)
         return;
@@ -263,7 +264,12 @@ void DragGesture::nudgePointer()
     XFlush(m_dpy);
 }
 
-QString DragGesture::activeWindowClass() const
+QPoint X11DragGesture::pointerPosition() const
+{
+    return QCursor::pos();
+}
+
+QString X11DragGesture::activeWindowClass() const
 {
     if (!m_dpy)
         return QString();
@@ -292,6 +298,6 @@ QString DragGesture::activeWindowClass() const
             XFree(hint.res_name);
     }
     // the round trips above may have queued events the socket notifier won't see
-    QMetaObject::invokeMethod(const_cast<DragGesture *>(this), &DragGesture::processEvents, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(const_cast<X11DragGesture *>(this), &X11DragGesture::processEvents, Qt::QueuedConnection);
     return result;
 }

@@ -9,7 +9,7 @@ import QtQuick.Window
 import LingmoUI.CompatibleModule 3.0 as LingmoUI
 
 // The radial wheel: Lingmo glass, always on top, at the pointer. Files are
-// dropped on a slice (XDND, from any app), or a slice is clicked / chosen with
+// dropped on a slice (from any app), or a slice is clicked / chosen with
 // the keyboard when the files are known already. The middle cancels.
 //
 //   drag:      drop on a slice runs it, drop in the middle cancels
@@ -44,6 +44,14 @@ Window {
     flags: Qt.Tool | Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint
            | (fa.dragMode ? Qt.WindowDoesNotAcceptFocus : 0)
     visible: false
+
+    // Wayland: an overlay surface at x/y (a normal window can't choose its place).
+    // In a drag the app being dragged from keeps the keyboard
+    LingmoUI.LayerShell.layer: LingmoUI.LayerShell.LayerOverlay
+    LingmoUI.LayerShell.positionFromWindow: true
+    LingmoUI.LayerShell.keyboardInteractivity: fa.dragMode ? LingmoUI.LayerShell.KeyboardNone
+                                                           : LingmoUI.LayerShell.KeyboardExclusive
+    LingmoUI.LayerShell.scope: "lingmo-fileaction"
 
     readonly property var wheelNames: ({
         convert: qsTr("Convert"),
@@ -160,6 +168,7 @@ Window {
         opacity: fa.visible ? 1 : 0
         scale: fa.visible ? 1 : 0.88
         transformOrigin: Item.Center
+        onScaleChanged: if (scale === 1) ring.updateBlur()
         Behavior on opacity { NumberAnimation { duration: LingmoUI.Units.shortDuration; easing.type: LingmoUI.Units.easing } }
         Behavior on scale { NumberAnimation { duration: LingmoUI.Units.longDuration; easing.type: Easing.OutBack } }
 
@@ -215,7 +224,7 @@ Window {
             width: tabRow.implicitWidth + 8
             height: 32
             radius: height / 2
-            blurMode: LingmoUI.GlassSurface.Always
+            blurMode: LingmoUI.GlassSurface.Never // KWin keeps one region per window: the ring has it
             elevated: true
             solid: win.solid
 
@@ -295,13 +304,19 @@ Window {
             }
         }
 
-        // Files dropped from any app (XDND): the slice under the drop runs, the middle cancels
+        // Files dropped from any app: the slice under the drop runs, the middle cancels
         DropArea {
             anchors.fill: parent
             onEntered: (drag) => {
                 win.dragInside = true
-                if (drag.hasUrls)
-                    fa.setDroppedFiles(drag.urls)
+                if (!drag.hasUrls) {
+                    // a piece of text or a tab: nothing here for it
+                    drag.accepted = false
+                    if (fa.dragMode)
+                        fa.close()
+                    return
+                }
+                fa.setDroppedFiles(drag.urls)
                 drag.accept(Qt.CopyAction)
             }
             onPositionChanged: (drag) => {

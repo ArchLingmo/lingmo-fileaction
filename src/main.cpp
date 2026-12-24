@@ -18,6 +18,8 @@
 // request over and exits. Conversions run in lingmo-fileaction-engine.
 
 #include "gesture.h"
+#include "waylandgesture.h"
+#include "x11gesture.h"
 #include "jobs.h"
 #include "prefs.h"
 #include "wheel.h"
@@ -129,14 +131,17 @@ int main(int argc, char *argv[])
         return 0;
     }
 
-    // The gesture needs X11; elsewhere the wheel still works from the menu, the shortcut and the file manager
+    // X11: raw input events. Wayland: KWin tells (its lingmo_draggesture plugin), which also
+    // knows where the pointer is and the app in front, so a one-off instance wants it too.
+    // Without either the wheel still works from the menu, the shortcut and the file manager
     DragGesture *gesture = nullptr;
-    if (daemon && QGuiApplication::platformName() == QLatin1String("xcb")) {
-        gesture = new DragGesture(&app);
-        if (!gesture->isValid()) {
-            delete gesture;
-            gesture = nullptr;
-        }
+    if (QGuiApplication::platformName().startsWith(QLatin1String("wayland")))
+        gesture = new WaylandDragGesture(&app);
+    else if (daemon && QGuiApplication::platformName() == QLatin1String("xcb"))
+        gesture = new X11DragGesture(&app);
+    if (gesture && !gesture->isValid()) {
+        delete gesture;
+        gesture = nullptr;
     }
 
     Prefs *prefs = Prefs::instance();
@@ -162,7 +167,7 @@ int main(int argc, char *argv[])
         QMetaObject::invokeMethod(root, "showSettings");
     });
 
-    if (gesture) {
+    if (gesture && daemon) {
         gesture->setTapMs(prefs->tapMs());
         QObject::connect(prefs, &Prefs::changed, gesture, [gesture, prefs] { gesture->setTapMs(prefs->tapMs()); });
         QObject::connect(gesture, &DragGesture::tapped, &wheel, [&wheel, prefs](const QString &key) {

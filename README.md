@@ -51,7 +51,8 @@ Formats need: FFmpeg (audio/video, installed with the package), Pandoc (`pandoc-
 
 | | |
 |---|---|
-| `src/gesture.cpp` | X11 only: XInput2 **raw** key/button events (observed, never grabbed) + XFixes on `XdndSelection` tell "a drag is in progress" and "Shift/Ctrl/Alt was tapped" |
+| `src/waylandgesture.cpp` | Wayland: KWin itself tells "a drag is in progress" and "Shift/Ctrl/Alt was tapped", through the `draggesture` plugin of lingmo-kwin-plugins (D-Bus); without it the daemon says so in its log and the rest works |
+| `src/x11gesture.cpp` | X11: XInput2 **raw** key/button events (observed, never grabbed) + XFixes on `XdndSelection` tell "a drag is in progress" and "Shift/Ctrl/Alt was tapped" |
 | `qml/Wheel.qml` | the wheel: a frameless, always-on-top window with `LingmoUI.GlassSurface`, light/dark, a `DropArea` that takes the XDND drop (always as a copy) |
 | `src/wheel.cpp` | the three wheels, repeat, the Actions wheel, the keyboard path (Lingmo Files selection over D-Bus, clipboard) |
 | `src/jobs.cpp`, `qml/Shell.qml` | one `lingmo-fileaction-engine run --json` per job; one `LingmoUI.IslandActivity` per job |
@@ -106,12 +107,16 @@ by xdotool, Shift tap → wheel → drop on WEBP; Shift twice → repeat; drop i
 switching; WAV → MP3, MP4 → GIF; keyboard; drop zone; Cancel from the Island; `lingmo-intent run files.convert`;
 and, with `FM_BUILD=<lingmo-filemanager build>`, the Lingmo Files selection over D-Bus.
 
+`tests/wayland-e2e.sh OUTDIR` does the gesture on Wayland, in a nested KWin of its own (never the real session):
+`BUILD=<build>`, `PLUGIN=<lingmo_draggesture.so>`; `E2E_SCALE=1.25 E2E_OUTPUTS=2`, `E2E_SOURCE_QPA=xcb` (files from an
+X11 app) and `E2E_NO_PLUGIN=1` are the other scenarios.
+
 ## Not done yet
 
 - Watched folders (upstream has them in its Avalonia app); the engine side exists in FileAction.Linux
   (`FolderWatcher`), a Lingmo settings page and a `watch` command in the engine are needed.
-- Wayland: the gesture is X11 only (Lingmo runs on X11 + KWin). The wheel, Meta+Shift+A, the file manager entries
-  and the app actions work anywhere.
+- Wayland: with files dragged from an X11 app (XWayland), KWin hands them over only after the hand moves a little over
+  the wheel, and may tell that app "moved" although the wheel only copies.
 - Presets editor (upstream's settings window); a "max size" for pictures other than the
   fixed Max 1920 px slice needs presets.
 - Slices are reordered with up/down buttons, not by dragging.

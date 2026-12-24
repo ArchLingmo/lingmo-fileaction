@@ -10,7 +10,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 include(GNUInstallDirs)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 DBus LinguistTools)
-# The drag-and-tap gesture: XInput2 raw keys and buttons, XFixes for the XdndSelection owner
+# The drag-and-tap gesture on X11 (on Wayland KWin reports it over D-Bus): XInput2 raw keys and buttons, XFixes for the XdndSelection owner
 find_package(X11 REQUIRED COMPONENTS Xi Xfixes)
 # the apps that open each file type (Actions wheel: "Open with")
 find_package(KF6Service REQUIRED)
@@ -25,7 +25,9 @@ add_executable(lingmo-fileaction
     src/engine.cpp src/engine.h
     src/jobs.cpp src/jobs.h
     src/wheel.cpp src/wheel.h
-    src/gesture.cpp src/gesture.h
+    src/gesture.h
+    src/x11gesture.cpp src/x11gesture.h
+    src/waylandgesture.cpp src/waylandgesture.h
     src/labels.cpp src/labels.h
     src/prefs.cpp src/prefs.h
     qml.qrc
